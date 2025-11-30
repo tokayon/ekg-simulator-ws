@@ -7,7 +7,7 @@
 #include <lvgl.h>
 #include "lv_conf.h"
 #include "SensorQMI8658.hpp"
-
+#include "images.h" 
 
 #define EXAMPLE_LVGL_TICK_PERIOD_MS 2
 #define COLOR_BROWN        lv_color_hex(0x272728)   // deep dark brown
@@ -321,17 +321,11 @@ static void init_styles() {
 
   /* Button style */
   lv_style_init(&style_btn);
-
-  /*  Rounded corners */
-  lv_style_set_radius(&style_btn, 30);
-
-  /* Background */
-  lv_style_set_bg_opa(&style_btn, LV_OPA_COVER);
-  lv_style_set_bg_color(&style_btn, COLOR_ORANGE);      // your orange
-
-  /* Border */
+  lv_style_set_radius(&style_btn, 30); // rounded corners
+  lv_style_set_bg_opa(&style_btn, LV_OPA_COVER); 
+  lv_style_set_bg_color(&style_btn, COLOR_GRAY_DARK); // button background color
   lv_style_set_border_width(&style_btn, 1);
-  lv_style_set_border_color(&style_btn, COLOR_ORANGE_DARK);
+  lv_style_set_border_color(&style_btn, COLOR_GRAY); // button border color
 
   /* Shadow (optimized for large rounded buttons) */
   lv_style_set_shadow_width(&style_btn, 20);            // soft diffusion
@@ -362,97 +356,35 @@ static void init_styles() {
   lv_style_set_text_color(&style_label_minor, lv_color_hex(0xFFFFFF)); // white color
 }
 
-lv_obj_t *screen1;
+lv_obj_t *start_screen;
 lv_obj_t *screen2;
-static uint8_t current_screen = 0; // 0 = screen1, 1 = screen2
+static uint8_t current_screen = 0; // 0 = start_screen, 1 = screen2
 
 static void btn_next_event_cb(lv_event_t *e);
 static void btn_prev_event_cb(lv_event_t *e);
 static void switch_to_screen(uint8_t index);
 
-static lv_obj_t * create_logo(lv_obj_t * parent)
-{
-  const lv_coord_t logo_diam = 70;   // circle diameter
-  const lv_coord_t y_offset  = 20;   // distance from top edge
-
-  /* Red circle */
-  lv_obj_t *circle = lv_obj_create(parent);
-  lv_obj_set_size(circle, logo_diam, logo_diam);
-  lv_obj_align(circle, LV_ALIGN_TOP_MID, 0, y_offset);
-
-  lv_obj_clear_flag(circle, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_radius(circle, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_color(circle, lv_color_hex(0xF05264), 0);   // red
-  lv_obj_set_style_border_width(circle, 0, 0);
-  
-  /* White pixel squares */
-  const lv_coord_t px_size = 8;   // square size
-  const lv_coord_t gap_h   = 8;   // horizontal gap
-  const lv_coord_t gap_v   = 2;   // vertical gap
-  const int rows = 4;
-
-  // Total height of 4 rows
-  const lv_coord_t total_h = rows * px_size + (rows - 1) * gap_v;
-  const lv_coord_t start_y = (logo_diam - total_h) / 2;
-
-  // Helper to create one pixel
-  auto create_sq = [&](lv_coord_t x, lv_coord_t y)
-  {
-      lv_obj_t *sq = lv_obj_create(circle);
-      lv_obj_clear_flag(sq, LV_OBJ_FLAG_SCROLLABLE);
-      lv_obj_set_size(sq, px_size, px_size);
-
-      lv_obj_set_style_bg_color(sq, lv_color_white(), 0);
-      lv_obj_set_style_radius(sq, 2, 0);
-      lv_obj_set_style_border_width(sq, 0, 0);
-
-      lv_obj_set_pos(sq, x, y);
-  };
-
-  /*  Row 1: 3 squares (the wide row) */
-  const int cols_r1 = 3;
-  const int x_coeff = 12;
-  const int y_coeff = 12;
-  const lv_coord_t row1_w = cols_r1 * px_size + (cols_r1 - 1) * gap_h;
-  const lv_coord_t row1_x0 = (logo_diam - row1_w) / 2 - x_coeff;
-  const lv_coord_t row1_y  = start_y + 1 * (px_size + gap_v) - y_coeff;
-
-  lv_coord_t r1_x0 = row1_x0 + 0 * (px_size + gap_h);
-  lv_coord_t r1_x1 = row1_x0 + 1 * (px_size + gap_h);
-  lv_coord_t r1_x2 = row1_x0 + 2 * (px_size + gap_h);
-
-  create_sq(r1_x0, row1_y);
-  create_sq(r1_x1, row1_y);
-  create_sq(r1_x2, row1_y);
-
-  /* Row 0: 2 squares above the gaps */
-  const lv_coord_t row0_y = start_y + 0 * (px_size + gap_v) - y_coeff;
-
-  // gap centers
-  lv_coord_t gap0_center = r1_x0 + px_size + gap_h / 2;
-  lv_coord_t gap1_center = r1_x1 + px_size + gap_h / 2;
-
-  lv_coord_t r0_x0 = gap0_center - px_size / 2;
-  lv_coord_t r0_x1 = gap1_center - px_size / 2;
-
-  create_sq(r0_x0, row0_y);
-  create_sq(r0_x1, row0_y);
-
-  /* Row 2: 2 squares aligned with Row 0 */
-  lv_coord_t row2_y = start_y + 2 * (px_size + gap_v) - y_coeff;
-  create_sq(r0_x0, row2_y);
-  create_sq(r0_x1, row2_y);
-
-  /* Row 3: 1 centered square */
-  lv_coord_t row3_y = start_y + 3 * (px_size + gap_v) - y_coeff;
-
-  lv_coord_t r3_x = r1_x1; // center square of row 1
-  create_sq(r3_x, row3_y);
-
-  return circle;
+static void create_logo(lv_obj_t *parent) {
+    lv_obj_t *img = lv_img_create(parent);
+    lv_img_set_src(img, &logo);
+    lv_obj_align(img, LV_ALIGN_TOP_MID, 0, 15);
 }
 
-static void create_battery_label(lv_obj_t *parent) {
+static void create_title_lbl(lv_obj_t *parent) {
+  lv_obj_t *lbl = lv_label_create(parent);
+  lv_label_set_text(lbl, "EKG Patch\nSimulator");
+  lv_obj_add_style(lbl, &style_label_main, LV_PART_MAIN);
+  lv_obj_align(lbl, LV_ALIGN_TOP_MID, 0, 80);
+}
+
+static void create_version_lbl(lv_obj_t *parent) {
+  lv_obj_t *lbl = lv_label_create(parent);
+  lv_label_set_text(lbl, "v1.0");
+  lv_obj_add_style(lbl, &style_label_minor, LV_PART_MAIN);
+  lv_obj_align(lbl, LV_ALIGN_TOP_MID, 0, 130); 
+}
+
+static void create_battery_lbl(lv_obj_t *parent) {
   battery_label = lv_label_create(parent);          // ← create it here
   lv_label_set_text(battery_label, "");
   lv_obj_add_style(battery_label, &style_label_minor, LV_PART_MAIN);
@@ -462,53 +394,51 @@ static void create_battery_label(lv_obj_t *parent) {
   firstBatteryVisibleTime = millis();
 }
 
-static void create_screen1() {
+static void create_settings_btn(lv_obj_t *parent) {
+  lv_obj_t *btn = lv_btn_create(parent);
+  lv_obj_add_style(btn, &style_btn, LV_PART_MAIN);
+  lv_obj_set_size(btn, 60, 60);
+  lv_obj_align(btn, LV_ALIGN_BOTTOM_LEFT, 15, -20);
+  lv_obj_add_event_cb(btn, btn_next_event_cb, LV_EVENT_ALL, NULL);
+
+  lv_obj_t *img = lv_img_create(btn);
+  lv_img_set_src(img, &settings);
+  lv_obj_center(img);
+}
+
+static void create_start_btn(lv_obj_t *parent) {
+  lv_obj_t *btn = lv_btn_create(parent);
+  lv_obj_add_style(btn, &style_btn, LV_PART_MAIN);
+  lv_obj_set_size(btn, 120, 60);
+  lv_obj_align(btn, LV_ALIGN_BOTTOM_RIGHT, -15, -20);
+  lv_obj_add_event_cb(btn, btn_prev_event_cb, LV_EVENT_ALL, NULL);
+
+  lv_obj_t *lbl_start = lv_label_create(btn);
+  lv_label_set_text(lbl_start, "START");
+  lv_obj_add_style(lbl_start, &style_btn_label, LV_PART_MAIN);
+  lv_obj_center(lbl_start);
+
+}
+
+static void create_start_screen() {
   init_styles();
-  screen1 = lv_obj_create(NULL);
-  lv_obj_add_style(screen1, &style_screen, LV_PART_MAIN);
-  lv_obj_clear_flag(screen1, LV_OBJ_FLAG_SCROLLABLE);
+  start_screen = lv_obj_create(NULL);
+  lv_obj_add_style(start_screen, &style_screen, LV_PART_MAIN);
+  lv_obj_clear_flag(start_screen, LV_OBJ_FLAG_SCROLLABLE);
 
   /* Logo */
-  lv_obj_t *logo = create_logo(screen1);  
+  create_logo(start_screen);
+  
+  /* Labels for Start screen */
+  create_title_lbl(start_screen);
+  create_version_lbl(start_screen);
+  create_battery_lbl(start_screen);
 
-  /* Labels for Screen 1 */
-  // Title label
-  lv_obj_t *lbl = lv_label_create(screen1);
-  lv_label_set_text(lbl, "EKG Patch\nSimulator");
-  lv_obj_add_style(lbl, &style_label_main, LV_PART_MAIN);
-  lv_obj_align(lbl, LV_ALIGN_TOP_MID, 0, 100); // a bit under the logo
+  /* Settings button */
+  create_settings_btn(start_screen);
 
-  lv_obj_t *lbl_v = lv_label_create(screen1);
-  lv_label_set_text(lbl_v, "v1.0");
-  lv_obj_add_style(lbl_v, &style_label_minor, LV_PART_MAIN);
-  lv_obj_align(lbl_v, LV_ALIGN_TOP_MID, 0, 150); // a bit under the lbl
-
-  /* Battery label */
-  create_battery_label(screen1);
-
-  /* Next button (go to screen 2) */
-  lv_obj_t *btn_next = lv_btn_create(screen1);
-  lv_obj_add_style(btn_next, &style_btn, LV_PART_MAIN);
-  lv_obj_set_size(btn_next, 90, 60);
-  lv_obj_align(btn_next, LV_ALIGN_BOTTOM_RIGHT, -15, -20);
-  lv_obj_add_event_cb(btn_next, btn_next_event_cb, LV_EVENT_ALL, NULL);
-
-  lv_obj_t *lbl_next = lv_label_create(btn_next);
-  lv_label_set_text(lbl_next, "NEXT");
-  lv_obj_add_style(lbl_next, &style_btn_label, LV_PART_MAIN);
-  lv_obj_center(lbl_next);
-
-  /* Prev button (wrap to screen 2 for now) */
-  lv_obj_t *btn_prev = lv_btn_create(screen1);
-  lv_obj_add_style(btn_prev, &style_btn, LV_PART_MAIN);
-  lv_obj_set_size(btn_prev, 90, 60);
-  lv_obj_align(btn_prev, LV_ALIGN_BOTTOM_LEFT, 15, -20);
-  lv_obj_add_event_cb(btn_prev, btn_prev_event_cb, LV_EVENT_ALL, NULL);
-
-  lv_obj_t *lbl_prev = lv_label_create(btn_prev);
-  lv_label_set_text(lbl_prev, "PREV");
-  lv_obj_add_style(lbl_prev, &style_btn_label, LV_PART_MAIN);
-  lv_obj_center(lbl_prev);
+  /* Start button */
+  create_start_btn(start_screen);
 }
 
 static void create_screen2() {
@@ -551,7 +481,7 @@ static void switch_to_screen(uint8_t index) {
   current_screen = index;
 
   if (index == 0) {
-    lv_scr_load(screen1);
+    lv_scr_load(start_screen);
   } else if (index == 1) {
     lv_scr_load(screen2);
   }
@@ -581,7 +511,7 @@ void setup() {
 
   // pinMode(LCD_EN, OUTPUT);
   // digitalWrite(LCD_EN, HIGH);
-
+  
   /* Battery setup */
   battery_setup();
 
@@ -589,7 +519,7 @@ void setup() {
   screen_setup();
 
   /* UI */
-  create_screen1();
+  create_start_screen();
   create_screen2();
   switch_to_screen(0);  // show Screen 1 on boot
 
